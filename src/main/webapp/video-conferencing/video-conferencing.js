@@ -52,6 +52,9 @@ const canvas = document.getElementById("object-detecting-canvas");
 let notesLabel = document.getElementById('notesLabel');
 let evidenceNotesInput = document.getElementById('evidence-notes');
 let saveButton = document.getElementById('save-button');
+let uploadButton = document.getElementById('upload-button');
+const csrfToken = document.querySelector('meta[name="csrf-token"]').content;
+const contextPath = document.querySelector('meta[name="context-path"]').content;
 let docName =  document.getElementById('doc-name');
 let lastDetections = [];
 let lastObjectClasses = [];
@@ -161,6 +164,7 @@ function subscribeToCall(call) {
                 remoteVideosGallery.hidden = false;
                 objectDetectingButton.hidden = false;
                 saveButton.hidden = false;
+                uploadButton.hidden = false;
                 docName.hidden = false;
                 evidenceNotesInput.hidden = false;
                 notesLabel.hidden = false;
@@ -473,7 +477,7 @@ objectDetectingButton.addEventListener('click', async () => {
 /**
  * Save object detecting canvas and evidence notes to pdf
  */
-saveButton.addEventListener('click', async () => {
+async function compileEvidenceDoc() {
     const doc = new jsPDF({ unit: 'pt', format: 'letter' });
     const pageWidth = doc.internal.pageSize.getWidth();
     const pageHeight = doc.internal.pageSize.getHeight();
@@ -556,5 +560,27 @@ saveButton.addEventListener('click', async () => {
         y += lineHeight;
     });
 
-    doc.save(`${docName.value}.pdf`);
+    return doc;
+}
+saveButton.addEventListener('click', async () => {
+    compileEvidenceDoc().save(`${docName.value}.pdf`);
+});
+
+uploadButton.addEventListener('click', async () => {
+    const formData = new FormData();
+    formData.append("file", compileEvidenceDoc());
+    formData.append("documentName", `${docName.value}.pdf`);
+    formData.append("csrfToken", csrfToken);
+    try {
+        const res = await fetch(`${contextPath}/upload-document`, {
+            method: 'POST',
+            body: formData,
+            credentials: 'same-origin'
+        });
+        if (!res.ok) {
+            throw new Error('Upload failed: ' + res.status);
+        }
+    } catch (err) {
+        console.error(err);
+    }
 });

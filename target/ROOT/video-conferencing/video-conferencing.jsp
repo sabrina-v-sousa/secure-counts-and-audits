@@ -1,4 +1,25 @@
-<% response.setHeader("Permissions-Policy", "unload=(self)"); %>
+<%@ page import="java.util.UUID" %>
+
+<%!
+    private String escapeHtml(String value) {
+        if (value == null) {
+            return "";
+        }
+
+        return value.replace("&", "&amp;")
+                    .replace("<", "&lt;")
+                    .replace(">", "&gt;")
+                    .replace("\"", "&quot;")
+                    .replace("'", "&#x27;");
+    }
+%>
+
+<%
+    if (session.getAttribute("csrfToken") == null) {
+        session.setAttribute("csrfToken", UUID.randomUUID().toString());
+    }
+%>
+
 <!DOCTYPE html>
 <html lang="en">
 
@@ -6,6 +27,8 @@
 
 <title>Live Video Audit</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="csrf-token" content="<%= escapeHtml(String.valueOf(session.getAttribute("csrfToken"))) %>">
+<meta name="context-path" content="${pageContext.request.contextPath}">
 <link rel="stylesheet" href="https://www.w3schools.com/w3css/6/w3.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Lato">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Montserrat">
@@ -150,16 +173,18 @@ style="padding:128px 16px">
               placeholder="Enter Notes Here"
               style="margin-bottom:1em; width: 70%; height: 200px;" hidden></textarea>
             <br>
-            <button id="save-button" type="button" hidden>Save Evidence</button>
             <input id="doc-name"
             type="text"
             placeholder="PDF name"
             style="margin-bottom:1em; width: 50%;" hidden/>
+            <button id="save-button" type="button" hidden>Download</button>
+            <button id="upload-button" type="button" hidden>Upload</button>
           </div>
 
         </div>
         <!-- points to the bundle generated from webpack.config.js -->
         <script src="dist/video-conferencing.bundle.js"></script>
+        <script>const contextPath = '${pageContext.request.contextPath}';</script>
       
     </div>
 
